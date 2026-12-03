@@ -1,5 +1,5 @@
 import db from "../db/database.js";
-import { hashPassword } from "../utils/password.js";
+import { hashPassword, comparePassword } from "../utils/password.js";
 
 export const registerUser = async (req, res) => {
   try {
@@ -51,6 +51,62 @@ export const registerUser = async (req, res) => {
 
     return res.status(500).json({
       message: "Unable to create account.",
+    });
+  }
+};
+
+export const loginUser = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // Basic input validation
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Email and password are required.",
+      });
+    }
+
+    // Normalize email
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Find the user by email
+    const user = await db.orm.public.User
+      .whereUnique({ email: normalizedEmail })
+      .first();
+
+    // Do not reveal whether the email exists
+    if (!user) {
+      return res.status(401).json({
+        message: "Invalid email or password.",
+      });
+    }
+
+    // Compare the supplied password with the stored password hash
+    const passwordMatches = await comparePassword(
+      password,
+      user.password,
+    );
+
+    if (!passwordMatches) {
+      return res.status(401).json({
+        message: "Invalid email or password.",
+      });
+    }
+
+    // Login successful
+    return res.status(200).json({
+      message: "Login successful.",
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      },
+    });
+  } catch (error) {
+    console.error("Login failed:", error);
+
+    return res.status(500).json({
+      message: "Unable to process login.",
     });
   }
 };
