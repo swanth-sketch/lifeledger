@@ -28,3 +28,9 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
+
+# Prisma agent skill files
+server/.agents/
+server/.claude/
+server/.cursor/
+server/.devin/
