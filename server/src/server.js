@@ -3,6 +3,7 @@ import cors from "cors";
 import "dotenv/config";
 import recordRoutes from "./routes/record.routes.js";
 
+import dashboardRoutes from "./routes/dashboard.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 
@@ -18,6 +19,7 @@ app.use(express.json());
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/records", recordRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 
 
 // Start server
