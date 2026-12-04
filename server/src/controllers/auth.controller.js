@@ -115,3 +115,114 @@ export const loginUser = async (req, res) => {
     });
   }
 };
+
+export const getUserProfile = async (req, res) => {
+  try {
+    // Find the authenticated user's profile
+    const user = await db.orm.public.User.where({
+      id: req.userId,
+    }).first();
+
+    // Return 404 if the user does not exist
+    if (!user) {
+      return res.status(404).json({
+        message: "User profile not found.",
+      });
+    }
+
+    // Return profile details without exposing the password hash
+    return res.status(200).json({
+      message: "Profile retrieved successfully.",
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+    });
+  } catch (error) {
+    console.error("Fetching user profile failed:", error);
+
+    return res.status(500).json({
+      message: "Unable to retrieve user profile.",
+    });
+  }
+};
+
+export const updateUserProfile = async (req, res) => {
+  try {
+    const { name, email } = req.body;
+
+    // Validate required fields
+    if (!name || !email) {
+      return res.status(400).json({
+        message: "Name and email are required.",
+      });
+    }
+
+    // Validate name
+    if (typeof name !== "string" || !name.trim()) {
+      return res.status(400).json({
+        message: "Name must be a valid text value.",
+      });
+    }
+
+    // Validate email
+    if (
+      typeof email !== "string" ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      return res.status(400).json({
+        message: "Please provide a valid email address.",
+      });
+    }
+
+    // Normalize email before checking the database
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check whether another user already uses this email
+    const existingUser = await db.orm.public.User.whereUnique({
+      email: normalizedEmail,
+    }).first();
+
+    if (existingUser && existingUser.id !== req.userId) {
+      return res.status(409).json({
+        message: "This email is already registered.",
+      });
+    }
+
+    // Update only the authenticated user's profile
+    const updatedUser = await db.orm.public.User.where({
+      id: req.userId,
+    }).update({
+      name: name.trim(),
+      email: normalizedEmail,
+    });
+
+    // Return 404 if the authenticated user no longer exists
+    if (!updatedUser) {
+      return res.status(404).json({
+        message: "User profile not found.",
+      });
+    }
+
+    // Return updated profile without exposing the password hash
+    return res.status(200).json({
+      message: "Profile updated successfully.",
+      user: {
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        createdAt: updatedUser.createdAt,
+        updatedAt: updatedUser.updatedAt,
+      },
+    });
+  } catch (error) {
+    console.error("Updating user profile failed:", error);
+
+    return res.status(500).json({
+      message: "Unable to update user profile.",
+    });
+  }
+};
