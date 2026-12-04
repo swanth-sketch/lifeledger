@@ -1,5 +1,6 @@
 import db from "../db/database.js";
 
+const VALID_FILTERS = ["all", "expired", "7days", "30days", "active"];
 const VALID_CATEGORIES = ["INSURANCE", "DOCUMENT", "WARRANTY", "SUBSCRIPTION"];
 
 export const createRecord = async (req, res) => {
@@ -91,11 +92,64 @@ export const createRecord = async (req, res) => {
 
 export const getAllRecords = async (req, res) => {
   try {
-    // Retrieve records belonging to the authenticated user
-    const records = await db.orm.public.Record.where({
+    // Get the requested filter from query parameters (default: all)
+    const { filter = "all" } = req.query;
+
+    if (!VALID_FILTERS.includes(filter)) {
+      return res.status(400).json({
+        message: "Invalid filter value.",
+      });
+    }
+
+    // Get today's date in UTC and normalize it to midnight
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+
+    // Calculate the date 7 days from today
+    const next7Days = new Date(today);
+    next7Days.setUTCDate(next7Days.getUTCDate() + 7);
+
+    // Calculate the date 30 days from today
+    const next30Days = new Date(today);
+    next30Days.setUTCDate(next30Days.getUTCDate() + 30);
+
+    // Retrieve all non-deleted records belonging to the authenticated user
+    const allRecords = await db.orm.public.Record.where({
       userId: req.userId,
       isDeleted: false,
     }).all();
+
+    // Filter records based on their expiry dates
+    const records = allRecords.filter((record) => {
+      // Convert the record's expiry date into a JavaScript Date object
+      const expiryDate = new Date(record.expiryDate);
+      
+      // Normalize the expiry date to midnight UTC
+      expiryDate.setUTCHours(0, 0, 0, 0);
+
+      // Apply the requested expiry filter
+      switch (filter) {
+        // Return records whose expiry date is before today
+        case "expired":
+          return expiryDate < today;
+
+        // Return records expiring today or within the next 7 days
+        case "7days":
+          return expiryDate >= today && expiryDate <= next7Days;
+
+        // Return records expiring today or within the next 30 days
+        case "30days":
+          return expiryDate >= today && expiryDate <= next30Days;
+
+        // Return records expiring after the next 30 days
+        case "active":
+          return expiryDate > next30Days;
+
+        // Return all records when the selected filter is "all"
+        default:
+          return true;
+      }
+    });
 
     return res.status(200).json({
       message: "Records retrieved successfully.",
