@@ -1,5 +1,6 @@
 import db from "../db/database.js";
 import { hashPassword, comparePassword } from "../utils/password.js";
+import { generateToken } from "../utils/jwt.js";
 
 export const registerUser = async (req, res) => {
   try {
@@ -92,16 +93,20 @@ export const loginUser = async (req, res) => {
         message: "Invalid email or password.",
       });
     }
-
+    // Generate an authentication token
+    const token = generateToken({
+    userId: user.id,
+        });
     // Login successful
-    return res.status(200).json({
-      message: "Login successful.",
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-      },
-    });
+  return res.status(200).json({
+  message: "Login successful.",
+  token,
+  user: {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+  },
+});
   } catch (error) {
     console.error("Login failed:", error);
 
