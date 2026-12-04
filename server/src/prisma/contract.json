@@ -65,6 +65,16 @@
                   }
                 }
               },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "description": {
                 "nullable": true,
                 "type": {
@@ -86,6 +96,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isDeleted": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
                   "kind": "scalar"
                 }
               },
@@ -150,6 +167,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "deletedAt": {
+                  "column": "deletedAt"
+                },
                 "description": {
                   "column": "description"
                 },
@@ -158,6 +178,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "isDeleted": {
+                  "column": "isDeleted"
                 },
                 "purchaseDate": {
                   "column": "purchaseDate"
@@ -310,6 +333,14 @@
                     "precision": 3
                   }
                 },
+                "deletedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "description": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -326,6 +357,15 @@
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isDeleted": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
                   "nullable": false
                 },
                 "purchaseDate": {
@@ -469,7 +509,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "92e27432624a96540949d13b4e0315f5cfac519e61f7c1ccbc22e1fe3405fa5a"
+    "storageHash": "6743f06899eb58b0bb3b9c04dbd1980a95a2d4b25b281cdd5f16fc0d1d740e36"
   },
   "execution": {
     "executionHash": "d03c0eeadee9a7ff311fe3137c8cdae0a88e46496964a9be8d34ccd210c638a1",

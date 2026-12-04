@@ -21,6 +21,9 @@ model Record {
   createdAt    DateTime @default(now())
   updatedAt    temporal.UpdatedAt
 
+  isDeleted    Boolean  @default(false)
+  deletedAt    DateTime?
+
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

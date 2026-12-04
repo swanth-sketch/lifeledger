@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'92e27432624a96540949d13b4e0315f5cfac519e61f7c1ccbc22e1fe3405fa5a'>;
+  StorageHashBase<'6743f06899eb58b0bb3b9c04dbd1980a95a2d4b25b281cdd5f16fc0d1d740e36'>;
 export type ExecutionHash =
   ExecutionHashBase<'d03c0eeadee9a7ff311fe3137c8cdae0a88e46496964a9be8d34ccd210c638a1'>;
 export type ProfileHash =
@@ -327,9 +327,11 @@ export namespace Models {
   export type public_Record = {
     category: FieldOutputTypes['public']['Record']['category'];
     createdAt: FieldOutputTypes['public']['Record']['createdAt'];
+    deletedAt: FieldOutputTypes['public']['Record']['deletedAt'];
     description: FieldOutputTypes['public']['Record']['description'];
     expiryDate: FieldOutputTypes['public']['Record']['expiryDate'];
     id: FieldOutputTypes['public']['Record']['id'];
+    isDeleted: FieldOutputTypes['public']['Record']['isDeleted'];
     purchaseDate: FieldOutputTypes['public']['Record']['purchaseDate'];
     title: FieldOutputTypes['public']['Record']['title'];
     updatedAt: FieldOutputTypes['public']['Record']['updatedAt'];
@@ -390,6 +392,13 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly deletedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly description: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -407,6 +416,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly isDeleted: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                   readonly many: false;
                 };
                 readonly purchaseDate: {
@@ -546,6 +565,14 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly description: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -561,6 +588,10 @@ type ContractBase = Omit<
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly isDeleted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly purchaseDate: {
                 readonly nullable: true;
@@ -604,9 +635,11 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly category: { readonly column: 'category' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
                 readonly description: { readonly column: 'description' };
                 readonly expiryDate: { readonly column: 'expiryDate' };
                 readonly id: { readonly column: 'id' };
+                readonly isDeleted: { readonly column: 'isDeleted' };
                 readonly purchaseDate: { readonly column: 'purchaseDate' };
                 readonly title: { readonly column: 'title' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
