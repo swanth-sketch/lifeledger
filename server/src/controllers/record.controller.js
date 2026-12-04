@@ -92,9 +92,18 @@ export const createRecord = async (req, res) => {
 
 export const getAllRecords = async (req, res) => {
   try {
-    // Get the requested filter from query parameters (default: all)
-    const { filter = "all" } = req.query;
+    // Get filter and search parameters from query string
+    const { filter = "all", search = "" } = req.query;
 
+    // Validate the search parameter
+    if (typeof search !== "string") {
+      return res.status(400).json({
+        message: "Search must be a valid text value.",
+      });
+    }
+
+    // Normalize the search term for case-insensitive matching
+    const normalizedSearch = search.trim().toLowerCase();
     if (!VALID_FILTERS.includes(filter)) {
       return res.status(400).json({
         message: "Invalid filter value.",
@@ -119,36 +128,44 @@ export const getAllRecords = async (req, res) => {
       isDeleted: false,
     }).all();
 
-    // Filter records based on their expiry dates
+    // Filter records based on expiry date and search keyword
     const records = allRecords.filter((record) => {
-      // Convert the record's expiry date into a JavaScript Date object
+      // Convert and normalize the record's expiry date to UTC midnight
       const expiryDate = new Date(record.expiryDate);
-      
-      // Normalize the expiry date to midnight UTC
       expiryDate.setUTCHours(0, 0, 0, 0);
 
       // Apply the requested expiry filter
+      let matchesExpiryFilter = false;
+
       switch (filter) {
-        // Return records whose expiry date is before today
         case "expired":
-          return expiryDate < today;
+          matchesExpiryFilter = expiryDate < today;
+          break;
 
-        // Return records expiring today or within the next 7 days
         case "7days":
-          return expiryDate >= today && expiryDate <= next7Days;
+          matchesExpiryFilter = expiryDate >= today && expiryDate <= next7Days;
+          break;
 
-        // Return records expiring today or within the next 30 days
         case "30days":
-          return expiryDate >= today && expiryDate <= next30Days;
+          matchesExpiryFilter = expiryDate >= today && expiryDate <= next30Days;
+          break;
 
-        // Return records expiring after the next 30 days
         case "active":
-          return expiryDate > next30Days;
+          matchesExpiryFilter = expiryDate > next30Days;
+          break;
 
-        // Return all records when the selected filter is "all"
         default:
-          return true;
+          matchesExpiryFilter = true;
       }
+
+      // Check whether the title or description matches the search keyword
+      const matchesSearch =
+        !normalizedSearch ||
+        record.title.toLowerCase().includes(normalizedSearch) ||
+        (record.description || "").toLowerCase().includes(normalizedSearch);
+
+      // Return records that satisfy both conditions
+      return matchesExpiryFilter && matchesSearch;
     });
 
     return res.status(200).json({
