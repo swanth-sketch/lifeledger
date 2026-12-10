@@ -1,5 +1,9 @@
 import db from "../db/database.js";
-import { hashPassword, comparePassword } from "../utils/password.js";
+import {
+  hashPassword,
+  comparePassword,
+  isStrongPassword,
+} from "../utils/password.js";
 import { generateToken } from "../utils/jwt.js";
 
 export const registerUser = async (req, res) => {
@@ -223,6 +227,82 @@ export const updateUserProfile = async (req, res) => {
 
     return res.status(500).json({
       message: "Unable to update user profile.",
+    });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    // Validate required fields
+    if (
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      !currentPassword ||
+      !newPassword
+    ) {
+      return res.status(400).json({
+        message: "Current password and new password are required.",
+      });
+    }
+
+    // Validate new password strength
+    if (!isStrongPassword(newPassword)) {
+      return res.status(400).json({
+        message:
+          "New password must contain at least 8 characters, one uppercase letter, one lowercase letter, one number and one special character.",
+      });
+    }
+
+    // Find the authenticated user's account
+    const user = await db.orm.public.User.where({
+      id: req.userId,
+    }).first();
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User account not found.",
+      });
+    }
+
+    // Verify the current password
+    const passwordMatches = await comparePassword(
+      currentPassword,
+      user.password,
+    );
+
+    if (!passwordMatches) {
+      return res.status(401).json({
+        message: "Current password is incorrect.",
+      });
+    }
+
+    // Prevent setting the same password again
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        message: "New password must be different from the current password.",
+      });
+    }
+
+    // Hash the new password before updating the database
+    const hashedPassword = await hashPassword(newPassword);
+
+    // Update only the authenticated user's password
+    await db.orm.public.User.where({
+      id: req.userId,
+    }).update({
+      password: hashedPassword,
+    });
+
+    return res.status(200).json({
+      message: "Password changed successfully.",
+    });
+  } catch (error) {
+    console.error("Changing password failed:", error);
+
+    return res.status(500).json({
+      message: "Unable to change password.",
     });
   }
 };
